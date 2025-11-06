@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.codelive.students.mapper.UserProgressMapper">
+    
+    <resultMap type="UserProgress" id="UserProgressResult">
+        <result property="id"    column="id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="currentDirectionId"    column="current_direction_id"    />
+        <result property="points"    column="points"    />
+        <result property="lastUpdate"    column="last_update"    />
+    </resultMap>
+
+    <sql id="selectUserProgressVo">
+        select id, user_id, current_direction_id, points, last_update from yw_user_progress
+    </sql>
+
+    <select id="selectUserProgressList" parameterType="UserProgress" resultMap="UserProgressResult">
+        <include refid="selectUserProgressVo"/>
+        <where>  
+            <if test="userId != null "> and user_id = #{userId}</if>
+            <if test="currentDirectionId != null "> and current_direction_id = #{currentDirectionId}</if>
+            <if test="points != null "> and points = #{points}</if>
+        </where>
+    </select>
+    
+    <select id="selectUserProgressById" parameterType="Long" resultMap="UserProgressResult">
+        <include refid="selectUserProgressVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertUserProgress" parameterType="UserProgress" useGeneratedKeys="true" keyProperty="id">
+        insert into yw_user_progress
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="currentDirectionId != null">current_direction_id,</if>
+            <if test="points != null">points,</if>
+            <if test="lastUpdate != null">last_update,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="currentDirectionId != null">#{currentDirectionId},</if>
+            <if test="points != null">#{points},</if>
+            <if test="lastUpdate != null">#{lastUpdate},</if>
+         </trim>
+    </insert>
+
+    <update id="updateUserProgress" parameterType="UserProgress">
+        update yw_user_progress
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="currentDirectionId != null">current_direction_id = #{currentDirectionId},</if>
+            <if test="points != null">points = #{points},</if>
+            <if test="lastUpdate != null">last_update = #{lastUpdate},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteUserProgressById" parameterType="Long">
+        delete from yw_user_progress where id = #{id}
+    </delete>
+
+    <delete id="deleteUserProgressByIds" parameterType="String">
+        delete from yw_user_progress where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>codelive</artifactId>
+        <groupId>com.codelive</groupId>
+        <version>3.9.0</version>
+    </parent>
+    <groupId>com.codelive</groupId>
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>codelive-tasks</artifactId>
+
+    <description>
+        task 任务管理
+    </description>
+
+    <dependencies>
+
+        <!-- 依赖公共核心模块（工具类、异常处理等） -->
+        <dependency>
+            <groupId>com.codelive</groupId>
+            <artifactId>codelive-common</artifactId>
+        </dependency>
+        <!-- 依赖MyBatis模块（数据库操作） -->
+        <dependency>
+            <groupId>com.codelive</groupId>
+            <artifactId>codelive-framework</artifactId>
+        </dependency>
+
+    </dependencies>
+
+</project>

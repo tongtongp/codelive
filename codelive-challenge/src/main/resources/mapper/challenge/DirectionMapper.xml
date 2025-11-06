@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.codelive.challenge.mapper.DirectionMapper">
+    
+    <resultMap type="Direction" id="DirectionResult">
+        <result property="id"    column="id"    />
+        <result property="name"    column="name"    />
+        <result property="description"    column="description"    />
+    </resultMap>
+
+    <sql id="selectDirectionVo">
+        select id, name, description from yw_direction
+    </sql>
+
+    <select id="selectDirectionList" parameterType="Direction" resultMap="DirectionResult">
+        <include refid="selectDirectionVo"/>
+        <where>  
+            <if test="name != null  and name != ''"> and name like concat('%', #{name}, '%')</if>
+        </where>
+    </select>
+    
+    <select id="selectDirectionById" parameterType="Long" resultMap="DirectionResult">
+        <include refid="selectDirectionVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertDirection" parameterType="Direction" useGeneratedKeys="true" keyProperty="id">
+        insert into yw_direction
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null and name != ''">name,</if>
+            <if test="description != null">description,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null and name != ''">#{name},</if>
+            <if test="description != null">#{description},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDirection" parameterType="Direction">
+        update yw_direction
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="description != null">description = #{description},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteDirectionById" parameterType="Long">
+        delete from yw_direction where id = #{id}
+    </delete>
+
+    <delete id="deleteDirectionByIds" parameterType="String">
+        delete from yw_direction where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

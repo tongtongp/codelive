@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.codelive.tasks.mapper.TaskPartiMapper">
+    
+    <resultMap type="TaskParti" id="TaskPartiResult">
+        <result property="id"    column="id"    />
+        <result property="taskId"    column="task_id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="feedback"    column="feedback"    />
+        <result property="status"    column="status"    />
+        <result property="createdAt"    column="created_at"    />
+    </resultMap>
+
+    <sql id="selectTaskPartiVo">
+        select id, task_id, user_id, feedback, status, created_at from yw_task_parti
+    </sql>
+
+    <select id="selectTaskPartiList" parameterType="TaskParti" resultMap="TaskPartiResult">
+        <include refid="selectTaskPartiVo"/>
+        <where>  
+            <if test="taskId != null "> and task_id = #{taskId}</if>
+            <if test="userId != null "> and user_id = #{userId}</if>
+            <if test="status != null  and status != ''"> and status = #{status}</if>
+        </where>
+    </select>
+    
+    <select id="selectTaskPartiById" parameterType="Long" resultMap="TaskPartiResult">
+        <include refid="selectTaskPartiVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertTaskParti" parameterType="TaskParti" useGeneratedKeys="true" keyProperty="id">
+        insert into yw_task_parti
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="taskId != null">task_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="feedback != null">feedback,</if>
+            <if test="status != null">status,</if>
+            <if test="createdAt != null">created_at,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="taskId != null">#{taskId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="feedback != null">#{feedback},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createdAt != null">#{createdAt},</if>
+         </trim>
+    </insert>
+
+    <update id="updateTaskParti" parameterType="TaskParti">
+        update yw_task_parti
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="taskId != null">task_id = #{taskId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="feedback != null">feedback = #{feedback},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createdAt != null">created_at = #{createdAt},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteTaskPartiById" parameterType="Long">
+        delete from yw_task_parti where id = #{id}
+    </delete>
+
+    <delete id="deleteTaskPartiByIds" parameterType="String">
+        delete from yw_task_parti where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

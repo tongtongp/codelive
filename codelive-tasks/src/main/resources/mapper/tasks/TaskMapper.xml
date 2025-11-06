@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.codelive.tasks.mapper.TaskMapper">
+    
+    <resultMap type="Task" id="TaskResult">
+        <result property="id"    column="id"    />
+        <result property="title"    column="title"    />
+        <result property="description"    column="description"    />
+        <result property="requiredLevel"    column="required_level"    />
+        <result property="requiredDirection"    column="required_direction"    />
+        <result property="rewardPoints"    column="reward_points"    />
+        <result property="deadline"    column="deadline"    />
+        <result property="requirements"    column="requirements"    />
+        <result property="groupPlatform"    column="group_platform"    />
+        <result property="groupCode"    column="group_code"    />
+        <result property="groupQrcodeUrl"    column="group_qrcode_url"    />
+        <result property="createdBy"    column="created_by"    />
+        <result property="status"    column="status"    />
+        <result property="participantCount"    column="participant_count"    />
+        <result property="createdAt"    column="created_at"    />
+    </resultMap>
+
+    <sql id="selectTaskVo">
+        select id, title, description, required_level, required_direction, reward_points, deadline, requirements, group_platform, group_code, group_qrcode_url, created_by, status, participant_count, created_at from yw_task
+    </sql>
+
+    <select id="selectTaskList" parameterType="Task" resultMap="TaskResult">
+        <include refid="selectTaskVo"/>
+        <where>  
+            <if test="title != null  and title != ''"> and title = #{title}</if>
+            <if test="createdBy != null "> and created_by = #{createdBy}</if>
+            <if test="status != null  and status != ''"> and status = #{status}</if>
+        </where>
+    </select>
+    
+    <select id="selectTaskById" parameterType="Long" resultMap="TaskResult">
+        <include refid="selectTaskVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertTask" parameterType="Task" useGeneratedKeys="true" keyProperty="id">
+        insert into yw_task
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">title,</if>
+            <if test="description != null">description,</if>
+            <if test="requiredLevel != null">required_level,</if>
+            <if test="requiredDirection != null">required_direction,</if>
+            <if test="rewardPoints != null">reward_points,</if>
+            <if test="deadline != null">deadline,</if>
+            <if test="requirements != null">requirements,</if>
+            <if test="groupPlatform != null">group_platform,</if>
+            <if test="groupCode != null">group_code,</if>
+            <if test="groupQrcodeUrl != null">group_qrcode_url,</if>
+            <if test="createdBy != null">created_by,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="participantCount != null">participant_count,</if>
+            <if test="createdAt != null">created_at,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="description != null">#{description},</if>
+            <if test="requiredLevel != null">#{requiredLevel},</if>
+            <if test="requiredDirection != null">#{requiredDirection},</if>
+            <if test="rewardPoints != null">#{rewardPoints},</if>
+            <if test="deadline != null">#{deadline},</if>
+            <if test="requirements != null">#{requirements},</if>
+            <if test="groupPlatform != null">#{groupPlatform},</if>
+            <if test="groupCode != null">#{groupCode},</if>
+            <if test="groupQrcodeUrl != null">#{groupQrcodeUrl},</if>
+            <if test="createdBy != null">#{createdBy},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="participantCount != null">#{participantCount},</if>
+            <if test="createdAt != null">#{createdAt},</if>
+         </trim>
+    </insert>
+
+    <update id="updateTask" parameterType="Task">
+        update yw_task
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="requiredLevel != null">required_level = #{requiredLevel},</if>
+            <if test="requiredDirection != null">required_direction = #{requiredDirection},</if>
+            <if test="rewardPoints != null">reward_points = #{rewardPoints},</if>
+            <if test="deadline != null">deadline = #{deadline},</if>
+            <if test="requirements != null">requirements = #{requirements},</if>
+            <if test="groupPlatform != null">group_platform = #{groupPlatform},</if>
+            <if test="groupCode != null">group_code = #{groupCode},</if>
+            <if test="groupQrcodeUrl != null">group_qrcode_url = #{groupQrcodeUrl},</if>
+            <if test="createdBy != null">created_by = #{createdBy},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="participantCount != null">participant_count = #{participantCount},</if>
+            <if test="createdAt != null">created_at = #{createdAt},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteTaskById" parameterType="Long">
+        delete from yw_task where id = #{id}
+    </delete>
+
+    <delete id="deleteTaskByIds" parameterType="String">
+        delete from yw_task where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

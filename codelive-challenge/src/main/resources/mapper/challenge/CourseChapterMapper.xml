@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.codelive.challenge.mapper.CourseChapterMapper">
+    
+    <resultMap type="CourseChapter" id="CourseChapterResult">
+        <result property="id"    column="id"    />
+        <result property="courseId"    column="course_id"    />
+        <result property="title"    column="title"    />
+        <result property="orderIndex"    column="order_index"    />
+        <result property="mainDocUrl"    column="main_doc_url"    />
+        <result property="summary"    column="summary"    />
+        <result property="createdAt"    column="created_at"    />
+    </resultMap>
+
+    <resultMap id="CourseChapterCourseRecomResult" type="CourseChapter" extends="CourseChapterResult">
+        <collection property="courseRecomList" ofType="CourseRecom" column="id" select="selectCourseRecomList" />
+    </resultMap>
+
+    <resultMap type="CourseRecom" id="CourseRecomResult">
+        <result property="id"    column="id"    />
+        <result property="chapterId"    column="chapter_id"    />
+        <result property="title"    column="title"    />
+        <result property="url"    column="url"    />
+        <result property="type"    column="type"    />
+    </resultMap>
+
+    <sql id="selectCourseChapterVo">
+        select id, course_id, title, order_index, main_doc_url, summary, created_at from yw_course_chapter
+    </sql>
+
+    <select id="selectCourseChapterList" parameterType="CourseChapter" resultMap="CourseChapterResult">
+        <include refid="selectCourseChapterVo"/>
+        <where>  
+            <if test="courseId != null "> and course_id = #{courseId}</if>
+            <if test="title != null  and title != ''"> and title = #{title}</if>
+            <if test="orderIndex != null "> and order_index = #{orderIndex}</if>
+            <if test="mainDocUrl != null  and mainDocUrl != ''"> and main_doc_url = #{mainDocUrl}</if>
+            <if test="summary != null  and summary != ''"> and summary = #{summary}</if>
+            <if test="createdAt != null "> and created_at = #{createdAt}</if>
+        </where>
+    </select>
+    
+    <select id="selectCourseChapterById" parameterType="Long" resultMap="CourseChapterCourseRecomResult">
+        select id, course_id, title, order_index, main_doc_url, summary, created_at
+        from yw_course_chapter
+        where id = #{id}
+    </select>
+
+    <select id="selectCourseRecomList" resultMap="CourseRecomResult">
+        select id, chapter_id, title, url, type
+        from yw_course_recom
+        where chapter_id = #{chapter_id}
+    </select>
+
+    <insert id="insertCourseChapter" parameterType="CourseChapter" useGeneratedKeys="true" keyProperty="id">
+        insert into yw_course_chapter
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">course_id,</if>
+            <if test="title != null and title != ''">title,</if>
+            <if test="orderIndex != null">order_index,</if>
+            <if test="mainDocUrl != null and mainDocUrl != ''">main_doc_url,</if>
+            <if test="summary != null">summary,</if>
+            <if test="createdAt != null">created_at,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="courseId != null">#{courseId},</if>
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="orderIndex != null">#{orderIndex},</if>
+            <if test="mainDocUrl != null and mainDocUrl != ''">#{mainDocUrl},</if>
+            <if test="summary != null">#{summary},</if>
+            <if test="createdAt != null">#{createdAt},</if>
+         </trim>
+    </insert>
+
+    <update id="updateCourseChapter" parameterType="CourseChapter">
+        update yw_course_chapter
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="courseId != null">course_id = #{courseId},</if>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="orderIndex != null">order_index = #{orderIndex},</if>
+            <if test="mainDocUrl != null and mainDocUrl != ''">main_doc_url = #{mainDocUrl},</if>
+            <if test="summary != null">summary = #{summary},</if>
+            <if test="createdAt != null">created_at = #{createdAt},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteCourseChapterById" parameterType="Long">
+        delete from yw_course_chapter where id = #{id}
+    </delete>
+
+    <delete id="deleteCourseChapterByIds" parameterType="String">
+        delete from yw_course_chapter where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    
+    <delete id="deleteCourseRecomByChapterIds" parameterType="String">
+        delete from yw_course_recom where chapter_id in 
+        <foreach item="chapterId" collection="array" open="(" separator="," close=")">
+            #{chapterId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteCourseRecomByChapterId" parameterType="Long">
+        delete from yw_course_recom where chapter_id = #{chapterId}
+    </delete>
+
+    <insert id="batchCourseRecom">
+        insert into yw_course_recom( id, chapter_id, title, url, type) values
+        <foreach item="item" index="index" collection="list" separator=",">
+            ( #{item.id}, #{item.chapterId}, #{item.title}, #{item.url}, #{item.type})
+        </foreach>
+    </insert>
+</mapper>

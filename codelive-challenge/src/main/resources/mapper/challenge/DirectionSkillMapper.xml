@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.codelive.challenge.mapper.DirectionSkillMapper">
+    
+    <resultMap type="DirectionSkill" id="DirectionSkillResult">
+        <result property="id"    column="id"    />
+        <result property="directionId"    column="direction_id"    />
+        <result property="skillId"    column="skill_id"    />
+        <result property="unlockCondition"    column="unlock_condition"    />
+        <result property="stage"    column="stage"    />
+    </resultMap>
+
+    <sql id="selectDirectionSkillVo">
+        select id, direction_id, skill_id, unlock_condition, stage from yw_direction_skill
+    </sql>
+
+    <select id="selectDirectionSkillList" parameterType="DirectionSkill" resultMap="DirectionSkillResult">
+        <include refid="selectDirectionSkillVo"/>
+        <where>  
+            <if test="directionId != null "> and direction_id = #{directionId}</if>
+            <if test="skillId != null "> and skill_id = #{skillId}</if>
+            <if test="stage != null  and stage != ''"> and stage = #{stage}</if>
+        </where>
+    </select>
+    
+    <select id="selectDirectionSkillById" parameterType="Long" resultMap="DirectionSkillResult">
+        <include refid="selectDirectionSkillVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertDirectionSkill" parameterType="DirectionSkill" useGeneratedKeys="true" keyProperty="id">
+        insert into yw_direction_skill
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="directionId != null">direction_id,</if>
+            <if test="skillId != null">skill_id,</if>
+            <if test="unlockCondition != null">unlock_condition,</if>
+            <if test="stage != null and stage != ''">stage,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="directionId != null">#{directionId},</if>
+            <if test="skillId != null">#{skillId},</if>
+            <if test="unlockCondition != null">#{unlockCondition},</if>
+            <if test="stage != null and stage != ''">#{stage},</if>
+         </trim>
+    </insert>
+
+    <update id="updateDirectionSkill" parameterType="DirectionSkill">
+        update yw_direction_skill
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="directionId != null">direction_id = #{directionId},</if>
+            <if test="skillId != null">skill_id = #{skillId},</if>
+            <if test="unlockCondition != null">unlock_condition = #{unlockCondition},</if>
+            <if test="stage != null and stage != ''">stage = #{stage},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteDirectionSkillById" parameterType="Long">
+        delete from yw_direction_skill where id = #{id}
+    </delete>
+
+    <delete id="deleteDirectionSkillByIds" parameterType="String">
+        delete from yw_direction_skill where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>
