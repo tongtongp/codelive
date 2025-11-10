@@ -8,9 +8,9 @@
 						<div class="st-label">
 							<span>当前学习方向：</span>
 							<span class="st-label-strong">{{ professionName }}</span>
-							<el-button size="small" @click="showProfessionDialog = true">更改方向</el-button>
+							<el-button size="small" @click="openProfessionDialog">更改方向</el-button>
 						</div>
-						<h2 class="st-title">{{ professionName }} · 进阶路线</h2>
+						<h2 class="st-title">{{ professionName }}</h2>
 						<div class="st-progress-label">学习进度</div>
 						<div class="st-progress flex items-center gap-3">
 							<div class="flex-1">
@@ -31,29 +31,43 @@
 								<el-button type="primary" size="small" @click="toggleDailyCheckIn" :disabled="todayCheckedIn">立即打卡 🔥</el-button>
 								<div class="count">{{ checkinCount }}<span class="unit">天</span></div>
 							</div>
-							<div class="punch-last">上次打卡：{{ lastCheckinDate || '2025-10-20' }}</div>
+							<div class="punch-last">上次打卡：{{ lastCheckinDate || '暂无' }}</div>
 						</el-card>
 					</div>
 				</div>
 			</el-card>
 
 		<!-- 更改方向弹窗 -->
-		<el-dialog title="选择学习方向" v-model="showProfessionDialog" width="700px">
-			<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-				<el-card
+		<el-dialog title="选择学习方向" v-model="showProfessionDialog" width="720px" class="profession-dialog">
+			<div v-loading="loadingDirections" class="profession-grid">
+				<div v-if="loadingDirections" class="loading-text">
+					正在加载职业方向...
+				</div>
+				<div v-else-if="professions.length === 0" class="empty-text">
+					暂无可选择的职业方向 (当前数据长度: {{ professions.length }})
+				</div>
+				<div
+					v-else
 					v-for="p in professions"
-					:key="p.value"
-					class="cursor-pointer hover:shadow-lg"
-					:class="{ 'ring-2 ring-blue-500': pendingProfession === p.value }"
-					@click="pendingProfession = p.value"
+					:key="p.id"
+					class="profession-card"
+					:class="{ 'selected': pendingProfession === p.id }"
+					@click="selectProfession(p)"
 				>
-					<div class="font-semibold mb-1">{{ p.label }}</div>
-					<div class="text-xs text-gray-500">{{ p.desc }}</div>
-				</el-card>
+					<div class="profession-icon" :style="{ backgroundColor: p.color }">
+						<i class="profession-icon-svg" :style="{ color: '#fff' }">{{ p.icon }}</i>
+					</div>
+					<div class="profession-content">
+						<h3 class="profession-title">{{ p.label }}</h3>
+						<p class="profession-desc">{{ p.desc }}</p>
+					</div>
+				</div>
 			</div>
 			<template #footer>
-				<el-button @click="showProfessionDialog = false">取消</el-button>
-				<el-button type="primary" @click="confirmProfessionChange">确定</el-button>
+				<div class="dialog-footer">
+					<el-button @click="showProfessionDialog = false">取消</el-button>
+					<el-button type="primary" @click="confirmProfessionChange" :disabled="!pendingProfession || loadingDirections">确认</el-button>
+				</div>
 			</template>
 		</el-dialog>
 
@@ -140,20 +154,124 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
+import { listDirection } from '@/api/challenge/direction'
+import { getCurrentUserExtend, doCheckin, updateLearningDirection } from '@/api/students/extend'
 
-// 学习方向
-const professions = [
-	{ label: '前端工程师', value: 'frontend', desc: 'HTML/CSS/JS/Vue 方向' },
-	{ label: '后端工程师', value: 'backend', desc: 'Java/Spring/数据库' },
-	{ label: '数据分析师', value: 'data', desc: 'Python/分析/可视化' }
-]
+// 获取职业方向列表
+async function fetchDirections() {
+	try {
+		loadingDirections.value = true
+		console.log('开始获取职业方向数据...')
+		
+		const response = await listDirection({
+			pageNum: 1,
+			pageSize: 20
+		})
+		
+		console.log('职业方向API响应：', response)
+		
+		if (response && response.code === 200 && response.rows && response.rows.length > 0) {
+			// 将后端数据转换为前端格式
+			const newProfessions = response.rows.map(direction => {
+				// 根据建表语句，字段名是name而不是directionName
+				const directionName = direction.name || '未知方向'
+				const config = directionConfig[directionName] || directionConfig.default
+				
+				return {
+					id: direction.id,
+					label: directionName,
+					value: directionName.toLowerCase().replace(/[^a-z]/g, ''), // 清理value值
+					desc: direction.description || '暂无描述',
+					icon: config.icon,
+					color: config.color
+				}
+			})
+			
+			// 强制更新响应式数据
+			professions.value = [...newProfessions]
+			
+			// 使用nextTick确保UI更新
+			await nextTick()
+			console.log('转换后的职业方向数据：', professions.value)
+			
+			return true // 表示成功获取数据
+		} else {
+			console.warn('API返回数据格式不正确或为空：', response)
+			throw new Error('API返回数据格式不正确')
+		}
+	} catch (error) {
+		console.error('获取职业方向失败：', error)
+		ElMessage.warning('无法获取职业方向数据，使用默认数据')
+		
+		// 如果API失败，使用默认数据
+		professions.value = [
+			{ 
+				id: 1,
+				label: '前端工程师', 
+				value: 'frontend', 
+				desc: '专注于用户界面开发，掌握HTML、CSS、JavaScript及现代框架技术',
+				icon: '💻', 
+				color: '#c1e1c1' 
+			},
+			{ 
+				id: 2,
+				label: '后端工程师', 
+				value: 'backend', 
+				desc: '构建服务端应用，处理数据库、API设计和系统架构',
+				icon: '⚙️', 
+				color: '#f8eab6' 
+			},
+			{ 
+				id: 3,
+				label: '数据分析师', 
+				value: 'data', 
+				desc: '分析数据趋势，制作可视化图表，为业务决策提供数据支持',
+				icon: '📊', 
+				color: '#b6dee5' 
+			}
+		]
+		
+		console.log('使用默认职业方向数据：', professions.value)
+		return false // 表示使用了默认数据
+	} finally {
+		loadingDirections.value = false
+	}
+}
+
+// 学习方向数据
+const professions = ref([])
+const loadingDirections = ref(false)
+
+// 图标和颜色映射
+const directionConfig = {
+	'前端工程师': { icon: '💻', color: '#c1e1c1' },
+	'后端工程师': { icon: '⚙️', color: '#f8eab6' },
+	'数据分析师': { icon: '📊', color: '#b6dee5' },
+	'default': { icon: '🎯', color: '#c7doea' }
+}
 
 // 基础状态
 const selectedProfession = ref('frontend')
 const showProfessionDialog = ref(false)
 const pendingProfession = ref(null)
+
+// 选择职业方向
+function selectProfession(profession) {
+	console.log('选择的职业方向：', profession)
+	pendingProfession.value = profession.id
+}
+
+// 打开方向选择弹窗
+function openProfessionDialog() {
+	showProfessionDialog.value = true
+	console.log('打开弹窗，当前professions数量：', professions.value.length)
+	// 如果professions为空，才重新获取数据
+	if (professions.value.length === 0) {
+		fetchDirections()
+	}
+}
 
 const selectedSkill = ref(null)
 const todayCheckedIn = ref(false)
@@ -228,8 +346,8 @@ const connections = [
 
 // 计算属性
 const professionName = computed(() => {
-	const map = { frontend: '前端工程师', backend: '后端工程师', data: '数据分析师' }
-	return map[selectedProfession.value] || ''
+	const profession = professions.value.find(p => p.value === selectedProfession.value)
+	return profession?.label || '未选择方向'
 })
 
 const skillsTotal = computed(() => skillTreeData.length)
@@ -237,35 +355,148 @@ const unlockedCount = computed(() => skillTreeData.filter(n => unlockedIds.has(n
 const overallProgress = computed(() => Math.round((unlockedCount.value / (skillsTotal.value || 1)) * 100))
 
 // 生命周期：初始化打卡并绘制技能树
-onMounted(() => {
-	// 打卡数据
-	const storedCount = parseInt(localStorage.getItem('checkin_count') || '0', 10)
-	const storedLast = localStorage.getItem('checkin_last_date') || ''
-	const today = new Date().toISOString().slice(0, 10)
-	checkinCount.value = isNaN(storedCount) ? 0 : storedCount
-	lastCheckinDate.value = storedLast
-	todayCheckedIn.value = storedLast === today
+onMounted(async () => {
+	// 先获取职业方向数据
+	await fetchDirections()
+	
+	// 再加载用户扩展数据（包含学习方向）
+	await loadUserCheckinData()
 
+	// 最后创建技能树
 	createSkillTree()
 })
 
-// 方法
-function toggleDailyCheckIn() {
-	if (todayCheckedIn.value) return ElMessage.info('今日已打卡！')
-	const today = new Date().toISOString().slice(0, 10)
-	checkinCount.value = (checkinCount.value || 0) + 1
-	lastCheckinDate.value = today
-	todayCheckedIn.value = true
-	localStorage.setItem('checkin_count', String(checkinCount.value))
-	localStorage.setItem('checkin_last_date', today)
-	ElMessage.success(`打卡成功！已累计 ${checkinCount.value} 天`)
+// 加载用户打卡数据和学习方向
+async function loadUserCheckinData() {
+	try {
+		console.log('正在加载用户扩展信息...')
+		const response = await getCurrentUserExtend()
+		console.log('用户扩展信息响应：', response)
+		
+		if (response && response.code === 200 && response.data) {
+			const userExtend = response.data
+			checkinCount.value = userExtend.checkinCount || 0
+			
+			// 处理最后打卡日期
+			if (userExtend.lastCheckinDate) {
+				// 格式化日期显示
+				const lastDate = new Date(userExtend.lastCheckinDate)
+				lastCheckinDate.value = lastDate.toISOString().slice(0, 10)
+				// 检查今天是否已经打卡
+				const today = new Date().toISOString().slice(0, 10)
+				todayCheckedIn.value = lastCheckinDate.value === today
+			} else {
+				lastCheckinDate.value = ''
+				todayCheckedIn.value = false
+			}
+			
+			// 读取用户的学习方向
+			if (userExtend.learningDirection) {
+				console.log('用户当前学习方向：', userExtend.learningDirection)
+				// 根据学习方向名称查找对应的value
+				const direction = professions.value.find(p => p.label === userExtend.learningDirection)
+				if (direction) {
+					selectedProfession.value = direction.value
+				} else {
+					// 如果找不到匹配的方向，根据名称推断value
+					const directionMap = {
+						'前端工程师': 'frontend',
+						'后端工程师': 'backend',
+						'数据分析师': 'data'
+					}
+					selectedProfession.value = directionMap[userExtend.learningDirection] || 'frontend'
+				}
+			} else {
+				console.log('用户未设置学习方向，使用默认值')
+				selectedProfession.value = 'frontend'
+			}
+			
+			console.log('用户数据加载完成：', {
+				checkinCount: checkinCount.value,
+				lastCheckinDate: lastCheckinDate.value,
+				todayCheckedIn: todayCheckedIn.value,
+				learningDirection: userExtend.learningDirection,
+				selectedProfession: selectedProfession.value
+			})
+		} else {
+			console.warn('获取用户扩展信息失败，使用默认数据')
+			// 使用默认值
+			checkinCount.value = 0
+			lastCheckinDate.value = ''
+			todayCheckedIn.value = false
+			selectedProfession.value = 'frontend'
+		}
+	} catch (error) {
+		console.error('加载用户扩展信息失败：', error)
+		ElMessage.warning('加载用户数据失败，请刷新页面重试')
+		// 使用默认值
+		checkinCount.value = 0
+		lastCheckinDate.value = ''
+		todayCheckedIn.value = false
+		selectedProfession.value = 'frontend'
+	}
 }
 
-function confirmProfessionChange() {
+// 方法
+async function toggleDailyCheckIn() {
+	if (todayCheckedIn.value) {
+		return ElMessage.info('今日已打卡！')
+	}
+	
+	try {
+		console.log('正在执行打卡...')
+		const response = await doCheckin()
+		console.log('打卡响应：', response)
+		
+		if (response && response.code === 200) {
+			// 打卡成功，重新加载用户数据以获取最新状态
+			await loadUserCheckinData()
+			
+			ElMessage.success(`打卡成功！已累计 ${checkinCount.value} 天`)
+		} else {
+			// 打卡失败
+			const message = response?.msg || '打卡失败'
+			ElMessage.warning(message)
+		}
+	} catch (error) {
+		console.error('打卡失败：', error)
+		ElMessage.error('打卡失败，请稍后重试')
+	}
+}
+
+async function confirmProfessionChange() {
 	if (!pendingProfession.value) return (showProfessionDialog.value = false)
-	selectedProfession.value = pendingProfession.value
-	showProfessionDialog.value = false
-	ElMessage.success('已切换为 ' + professionName.value)
+	
+	try {
+		// 查找选中的职业方向
+		const selectedDirection = professions.value.find(p => p.id === pendingProfession.value || p.value === pendingProfession.value)
+		if (!selectedDirection) {
+			ElMessage.error('选择的学习方向无效！')
+			return
+		}
+		
+		console.log('正在更新学习方向：', selectedDirection.label)
+		
+		// 调用API更新学习方向到数据库
+		const response = await updateLearningDirection(selectedDirection.label)
+		console.log('更新学习方向响应：', response)
+		
+		if (response && response.code === 200) {
+			// 更新成功后，更新前端状态
+			selectedProfession.value = selectedDirection.value
+			showProfessionDialog.value = false
+			ElMessage.success('学习方向已更新为：' + selectedDirection.label)
+			
+			// 重新获取用户扩展信息以确保数据同步
+			await loadUserCheckinData()
+		} else {
+			const message = response?.msg || '更新学习方向失败'
+			ElMessage.error(message)
+		}
+	} catch (error) {
+		console.error('更新学习方向失败：', error)
+		ElMessage.error('更新学习方向失败，请稍后重试')
+	}
 }
 
 function getSkillStatus(skill) {
@@ -538,12 +769,12 @@ function createSkillTree() {
 }
 
 /* 顶部卡片（学习方向 + 打卡）样式，严格贴合原型 */
-.st-header-card .st-label { color: #6b7280; font-size: 13px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.st-header-card .st-label { color: #6b7280; font-size: 16px; display: flex; align-items: center; gap: 8px; margin-bottom: 35px;margin-top: 10px; }
 .st-header-card .st-label-strong { color: #111827; font-weight: 600; }
-.st-header-card .st-title { font-size: 20px; font-weight: 700; margin: 0 0 16px; color: #111827; }
-.st-header-card .st-progress-label { font-size: 13px; color: #6b7280; margin-bottom: 8px; }
-.st-header-card .st-progress { margin-top: 0; }
-.st-header-card .st-progress .percent { color: #6b7280; font-size: 14px; width: 40px; text-align: right; font-weight: 600; }
+.st-header-card .st-title { font-size: 30px; font-weight: 700; margin: 0 0 16px; color: #111827; }
+.st-header-card .st-progress-label { font-size: 16px; color: #6b7280; margin-bottom: 10px; }
+.st-header-card .st-progress { margin-top: 10px;  margin-bottom: 10px;}
+.st-header-card .st-progress .percent { color: #6b7280; font-size: 14px; width: 40px; text-align: right; font-weight: 600;margin-top: 6px; }
 
 /* 卡片样式 - 参考首页，去掉阴影边框 */
 .st-header-card {
@@ -567,18 +798,134 @@ function createSkillTree() {
 }
 
 .st-punch-card { 
-	background: #ffffff; 
+	background: linear-gradient(135deg, #a8b8f0 0%, #c4a8d8 100%);
 	border: none !important; 
-	box-shadow: 0 6px 20px rgba(0,0,0,0.04) !important; 
-	border-radius: 8px; 
-	padding: 16px; 
+	box-shadow: 0 6px 20px rgba(168, 184, 240, 0.2) !important; 
+	border-radius: 12px; 
+	padding: 20px; 
 }
-.st-punch-card .punch-head { display: flex; justify-content: space-between; font-size: 13px; color: #6b7280; margin-bottom: 4px; }
-.st-punch-card .punch-sub { font-size: 12px; color: #9ca3af; margin-bottom: 12px; }
-.st-punch-card .punch-row { display: flex; justify-content: space-between; align-items: center; margin-top: 0; }
-.st-punch-card .count { font-size: 32px; color: #2563eb; font-weight: 700; line-height: 1; }
-.st-punch-card .unit { font-size: 14px; margin-left: 4px; }
-.st-punch-card .punch-last { margin-top: 12px; font-size: 12px; color: #9ca3af; }
+.st-punch-card .punch-head { display: flex; justify-content: space-between; font-size: 13px; color: rgba(255,255,255,0.9); margin-bottom: 10px; }
+.st-punch-card .punch-sub { font-size: 12px; color: rgba(255,255,255,0.8); margin-bottom: 20px; }
+.st-punch-card .punch-row { display: flex; justify-content: space-between; align-items: center; margin-top: 0; margin-bottom: 8px; }
+.st-punch-card .count { font-size: 32px; color: #ffffff; font-weight: 700; line-height: 1; text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.st-punch-card .unit { font-size: 14px; margin-left: 4px; color: #ffffff; }
+.st-punch-card .punch-last { margin-top: 20px; font-size: 12px; color: rgba(255,255,255,0.8); }
+
+/* 学习方向选择弹窗样式 */
+.profession-dialog :deep(.el-dialog__body) {
+  padding: 20px 30px;
+}
+
+.profession-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 0;
+}
+
+.profession-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 20px;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: #ffffff;
+  text-align: center;
+  min-height: 220px;
+  position: relative;
+}
+
+.profession-card:hover {
+  border-color: #1890ff;
+  box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
+}
+
+.profession-card.selected {
+  border-color: #1890ff;
+  box-shadow: 0 2px 8px rgba(24, 144, 255, 0.25);
+}
+
+.profession-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  margin-bottom: 16px;
+}
+
+.profession-icon-svg {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.profession-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.profession-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: #262626;
+  margin: 0 0 8px 0;
+  line-height: 1.4;
+}
+
+.profession-desc {
+  font-size: 13px;
+  color: #8c8c8c;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 20px;
+}
+
+.loading-text, .empty-text {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #909399;
+  font-size: 16px;
+  padding: 60px 20px;
+}
+
+@media (max-width: 768px) {
+  .profession-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  
+  .profession-card {
+    min-height: auto;
+    padding: 24px 20px;
+  }
+  
+  .profession-icon {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 16px;
+  }
+  
+  .icon-circle {
+    width: 45px;
+    height: 45px;
+  }
+  
+  .icon-emoji {
+    font-size: 24px;
+  }
+}
 
 </style>
 

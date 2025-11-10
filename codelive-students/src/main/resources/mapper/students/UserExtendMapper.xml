@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.codelive.students.mapper.UserExtendMapper">
+    
+    <resultMap type="UserExtend" id="UserExtendResult">
+        <result property="userId"    column="user_id"    />
+        <result property="learningDirection"    column="learning_direction"    />
+        <result property="points"    column="points"    />
+        <result property="checkinCount"    column="checkin_count"    />
+        <result property="lastCheckinDate"    column="last_checkin_date"    />
+        <result property="bio"    column="bio"    />
+        <result property="certifications"    column="certifications"    />
+        <result property="createdTime"    column="created_time"    />
+        <result property="updatedTime"    column="updated_time"    />
+    </resultMap>
+
+    <sql id="selectUserExtendVo">
+        select user_id, learning_direction, points, checkin_count, last_checkin_date, bio, certifications, created_time, updated_time from sys_user_extend
+    </sql>
+
+    <select id="selectUserExtendList" parameterType="UserExtend" resultMap="UserExtendResult">
+        <include refid="selectUserExtendVo"/>
+        <where>  
+            <if test="userId != null "> and user_id = #{userId}</if>
+            <if test="points != null "> and points = #{points}</if>
+        </where>
+    </select>
+    
+    <select id="selectUserExtendByUserId" parameterType="Long" resultMap="UserExtendResult">
+        <include refid="selectUserExtendVo"/>
+        where user_id = #{userId}
+    </select>
+
+    <insert id="insertUserExtend" parameterType="UserExtend">
+        insert into sys_user_extend
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="learningDirection != null">learning_direction,</if>
+            <if test="points != null">points,</if>
+            <if test="checkinCount != null">checkin_count,</if>
+            <if test="lastCheckinDate != null">last_checkin_date,</if>
+            <if test="bio != null">bio,</if>
+            <if test="certifications != null">certifications,</if>
+            <if test="createdTime != null">created_time,</if>
+            <if test="updatedTime != null">updated_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="learningDirection != null">#{learningDirection},</if>
+            <if test="points != null">#{points},</if>
+            <if test="checkinCount != null">#{checkinCount},</if>
+            <if test="lastCheckinDate != null">#{lastCheckinDate},</if>
+            <if test="bio != null">#{bio},</if>
+            <if test="certifications != null">#{certifications},</if>
+            <if test="createdTime != null">#{createdTime},</if>
+            <if test="updatedTime != null">#{updatedTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateUserExtend" parameterType="UserExtend">
+        update sys_user_extend
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="learningDirection != null">learning_direction = #{learningDirection},</if>
+            <if test="points != null">points = #{points},</if>
+            <if test="checkinCount != null">checkin_count = #{checkinCount},</if>
+            <if test="lastCheckinDate != null">last_checkin_date = #{lastCheckinDate},</if>
+            <if test="bio != null">bio = #{bio},</if>
+            <if test="certifications != null">certifications = #{certifications},</if>
+            <if test="createdTime != null">created_time = #{createdTime},</if>
+            <if test="updatedTime != null">updated_time = #{updatedTime},</if>
+        </trim>
+        where user_id = #{userId}
+    </update>
+
+    <delete id="deleteUserExtendByUserId" parameterType="Long">
+        delete from sys_user_extend where user_id = #{userId}
+    </delete>
+
+    <delete id="deleteUserExtendByUserIds" parameterType="String">
+        delete from sys_user_extend where user_id in 
+        <foreach item="userId" collection="array" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+    </delete>
+</mapper>
