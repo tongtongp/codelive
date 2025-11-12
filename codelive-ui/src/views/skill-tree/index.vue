@@ -163,14 +163,11 @@ import { getCurrentUserExtend, doCheckin, updateLearningDirection } from '@/api/
 async function fetchDirections() {
 	try {
 		loadingDirections.value = true
-		console.log('开始获取职业方向数据...')
 		
 		const response = await listDirection({
 			pageNum: 1,
 			pageSize: 20
 		})
-		
-		console.log('职业方向API响应：', response)
 		
 		if (response && response.code === 200 && response.rows && response.rows.length > 0) {
 			// 将后端数据转换为前端格式
@@ -194,15 +191,12 @@ async function fetchDirections() {
 			
 			// 使用nextTick确保UI更新
 			await nextTick()
-			console.log('转换后的职业方向数据：', professions.value)
 			
 			return true // 表示成功获取数据
 		} else {
-			console.warn('API返回数据格式不正确或为空：', response)
 			throw new Error('API返回数据格式不正确')
 		}
 	} catch (error) {
-		console.error('获取职业方向失败：', error)
 		ElMessage.warning('无法获取职业方向数据，使用默认数据')
 		
 		// 如果API失败，使用默认数据
@@ -233,7 +227,6 @@ async function fetchDirections() {
 			}
 		]
 		
-		console.log('使用默认职业方向数据：', professions.value)
 		return false // 表示使用了默认数据
 	} finally {
 		loadingDirections.value = false
@@ -259,14 +252,12 @@ const pendingProfession = ref(null)
 
 // 选择职业方向
 function selectProfession(profession) {
-	console.log('选择的职业方向：', profession)
 	pendingProfession.value = profession.id
 }
 
 // 打开方向选择弹窗
 function openProfessionDialog() {
 	showProfessionDialog.value = true
-	console.log('打开弹窗，当前professions数量：', professions.value.length)
 	// 如果professions为空，才重新获取数据
 	if (professions.value.length === 0) {
 		fetchDirections()
@@ -369,9 +360,7 @@ onMounted(async () => {
 // 加载用户打卡数据和学习方向
 async function loadUserCheckinData() {
 	try {
-		console.log('正在加载用户扩展信息...')
 		const response = await getCurrentUserExtend()
-		console.log('用户扩展信息响应：', response)
 		
 		if (response && response.code === 200 && response.data) {
 			const userExtend = response.data
@@ -392,7 +381,6 @@ async function loadUserCheckinData() {
 			
 			// 读取用户的学习方向
 			if (userExtend.learningDirection) {
-				console.log('用户当前学习方向：', userExtend.learningDirection)
 				// 根据学习方向名称查找对应的value
 				const direction = professions.value.find(p => p.label === userExtend.learningDirection)
 				if (direction) {
@@ -407,19 +395,9 @@ async function loadUserCheckinData() {
 					selectedProfession.value = directionMap[userExtend.learningDirection] || 'frontend'
 				}
 			} else {
-				console.log('用户未设置学习方向，使用默认值')
 				selectedProfession.value = 'frontend'
 			}
-			
-			console.log('用户数据加载完成：', {
-				checkinCount: checkinCount.value,
-				lastCheckinDate: lastCheckinDate.value,
-				todayCheckedIn: todayCheckedIn.value,
-				learningDirection: userExtend.learningDirection,
-				selectedProfession: selectedProfession.value
-			})
 		} else {
-			console.warn('获取用户扩展信息失败，使用默认数据')
 			// 使用默认值
 			checkinCount.value = 0
 			lastCheckinDate.value = ''
@@ -427,7 +405,6 @@ async function loadUserCheckinData() {
 			selectedProfession.value = 'frontend'
 		}
 	} catch (error) {
-		console.error('加载用户扩展信息失败：', error)
 		ElMessage.warning('加载用户数据失败，请刷新页面重试')
 		// 使用默认值
 		checkinCount.value = 0
@@ -444,9 +421,7 @@ async function toggleDailyCheckIn() {
 	}
 	
 	try {
-		console.log('正在执行打卡...')
 		const response = await doCheckin()
-		console.log('打卡响应：', response)
 		
 		if (response && response.code === 200) {
 			// 打卡成功，重新加载用户数据以获取最新状态
@@ -459,7 +434,6 @@ async function toggleDailyCheckIn() {
 			ElMessage.warning(message)
 		}
 	} catch (error) {
-		console.error('打卡失败：', error)
 		ElMessage.error('打卡失败，请稍后重试')
 	}
 }
@@ -475,11 +449,8 @@ async function confirmProfessionChange() {
 			return
 		}
 		
-		console.log('正在更新学习方向：', selectedDirection.label)
-		
 		// 调用API更新学习方向到数据库
 		const response = await updateLearningDirection(selectedDirection.label)
-		console.log('更新学习方向响应：', response)
 		
 		if (response && response.code === 200) {
 			// 更新成功后，更新前端状态
@@ -494,7 +465,6 @@ async function confirmProfessionChange() {
 			ElMessage.error(message)
 		}
 	} catch (error) {
-		console.error('更新学习方向失败：', error)
 		ElMessage.error('更新学习方向失败，请稍后重试')
 	}
 }

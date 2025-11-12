@@ -22,7 +22,7 @@
           plain
           icon="Plus"
           @click="handleAdd"
-          v-hasPermi="['challenge:skill:add']"
+          v-hasPermi="['challenge:skills:add']"
         >新增</el-button>
       </el-col>
       <el-col :span="1.5">
@@ -32,7 +32,7 @@
           icon="Edit"
           :disabled="single"
           @click="handleUpdate"
-          v-hasPermi="['challenge:skill:edit']"
+          v-hasPermi="['challenge:skills:edit']"
         >修改</el-button>
       </el-col>
       <el-col :span="1.5">
@@ -42,7 +42,7 @@
           icon="Delete"
           :disabled="multiple"
           @click="handleDelete"
-          v-hasPermi="['challenge:skill:remove']"
+          v-hasPermi="['challenge:skills:remove']"
         >删除</el-button>
       </el-col>
       <el-col :span="1.5">
@@ -51,21 +51,21 @@
           plain
           icon="Download"
           @click="handleExport"
-          v-hasPermi="['challenge:skill:export']"
+          v-hasPermi="['challenge:skills:export']"
         >导出</el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table v-loading="loading" :data="skillList" @selection-change="handleSelectionChange">
+    <el-table v-loading="loading" :data="skillsList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="技能唯一标识" align="center" prop="id" />
       <el-table-column label="技能名称" align="center" prop="name" />
       <el-table-column label="技能描述" align="center" prop="description" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['challenge:skill:edit']">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['challenge:skill:remove']">删除</el-button>
+          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['challenge:skills:edit']">修改</el-button>
+          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['challenge:skills:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -78,9 +78,9 @@
       @pagination="getList"
     />
 
-    <!-- 添加或修改技能管理对话框 -->
+    <!-- 添加或修改技能定义对话框 -->
     <el-dialog :title="title" v-model="open" width="500px" append-to-body>
-      <el-form ref="skillRef" :model="form" :rules="rules" label-width="80px">
+      <el-form ref="skillsRef" :model="form" :rules="rules" label-width="80px">
         <el-form-item label="技能名称" prop="name">
           <el-input v-model="form.name" placeholder="请输入技能名称" />
         </el-form-item>
@@ -98,12 +98,12 @@
   </div>
 </template>
 
-<script setup name="Skill">
-import { listSkill, getSkill, delSkill, addSkill, updateSkill } from "@/api/challenge/skill"
+<script setup name="Skills">
+import { listSkills, getSkills, delSkills, addSkills, updateSkills } from "@/api/challenge/skills"
 
 const { proxy } = getCurrentInstance()
 
-const skillList = ref([])
+const skillsList = ref([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
@@ -119,6 +119,7 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     name: null,
+    description: null
   },
   rules: {
     name: [
@@ -129,11 +130,11 @@ const data = reactive({
 
 const { queryParams, form, rules } = toRefs(data)
 
-/** 查询技能管理列表 */
+/** 查询技能定义列表 */
 function getList() {
   loading.value = true
-  listSkill(queryParams.value).then(response => {
-    skillList.value = response.rows
+  listSkills(queryParams.value).then(response => {
+    skillsList.value = response.rows
     total.value = response.total
     loading.value = false
   })
@@ -152,7 +153,7 @@ function reset() {
     name: null,
     description: null
   }
-  proxy.resetForm("skillRef")
+  proxy.resetForm("skillsRef")
 }
 
 /** 搜索按钮操作 */
@@ -178,32 +179,32 @@ function handleSelectionChange(selection) {
 function handleAdd() {
   reset()
   open.value = true
-  title.value = "添加技能管理"
+  title.value = "添加技能定义"
 }
 
 /** 修改按钮操作 */
 function handleUpdate(row) {
   reset()
   const _id = row.id || ids.value
-  getSkill(_id).then(response => {
+  getSkills(_id).then(response => {
     form.value = response.data
     open.value = true
-    title.value = "修改技能管理"
+    title.value = "修改技能定义"
   })
 }
 
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs["skillRef"].validate(valid => {
+  proxy.$refs["skillsRef"].validate(valid => {
     if (valid) {
       if (form.value.id != null) {
-        updateSkill(form.value).then(response => {
+        updateSkills(form.value).then(response => {
           proxy.$modal.msgSuccess("修改成功")
           open.value = false
           getList()
         })
       } else {
-        addSkill(form.value).then(response => {
+        addSkills(form.value).then(response => {
           proxy.$modal.msgSuccess("新增成功")
           open.value = false
           getList()
@@ -216,8 +217,8 @@ function submitForm() {
 /** 删除按钮操作 */
 function handleDelete(row) {
   const _ids = row.id || ids.value
-  proxy.$modal.confirm('是否确认删除技能管理编号为"' + _ids + '"的数据项？').then(function() {
-    return delSkill(_ids)
+  proxy.$modal.confirm('是否确认删除技能定义编号为"' + _ids + '"的数据项？').then(function() {
+    return delSkills(_ids)
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")
@@ -226,9 +227,9 @@ function handleDelete(row) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download('challenge/skill/export', {
+  proxy.download('challenge/skills/export', {
     ...queryParams.value
-  }, `skill_${new Date().getTime()}.xlsx`)
+  }, `skills_${new Date().getTime()}.xlsx`)
 }
 
 getList()

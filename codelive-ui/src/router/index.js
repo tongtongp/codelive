@@ -73,6 +73,25 @@ export const constantRoutes = [
         component: () => import('@/views/skill-tree/index.vue'),
         name: 'SkillTree',
         meta: { title: '技能树', icon: 'tree' }
+      },
+      {
+        path: '/skill-tree-management',
+        component: () => import('@/views/management/skill-tree/index.vue'),
+        name: 'SkillTreeManagement',
+        meta: { title: '技能树管理', icon: 'tree' }
+      },
+      {
+        path: '/task-management',
+        component: () => import('@/views/management/task/index.vue'),
+        name: 'TaskManagement',
+        meta: { title: '任务管理', icon: 'list' }
+      },
+      {
+        path: '/challenge/direction',
+        component: () => import('@/views/challenge/direction/index.vue'),
+        name: 'ChallengeDirection',
+        hidden: true,
+        meta: { title: '职业方向管理', activeMenu: '/skill-tree-management' }
       }
     ]
   },

@@ -2,31 +2,32 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.codelive.challenge.mapper.SkillMapper">
+<mapper namespace="com.codelive.challenge.mapper.SkillsMapper">
     
-    <resultMap type="Skill" id="SkillResult">
+    <resultMap type="Skills" id="SkillsResult">
         <result property="id"    column="id"    />
         <result property="name"    column="name"    />
         <result property="description"    column="description"    />
     </resultMap>
 
-    <sql id="selectSkillVo">
+    <sql id="selectSkillsVo">
         select id, name, description from yw_skill
     </sql>
 
-    <select id="selectSkillList" parameterType="Skill" resultMap="SkillResult">
-        <include refid="selectSkillVo"/>
+    <select id="selectSkillsList" parameterType="Skills" resultMap="SkillsResult">
+        <include refid="selectSkillsVo"/>
         <where>  
             <if test="name != null  and name != ''"> and name like concat('%', #{name}, '%')</if>
+            <if test="description != null  and description != ''"> and description = #{description}</if>
         </where>
     </select>
     
-    <select id="selectSkillById" parameterType="Long" resultMap="SkillResult">
-        <include refid="selectSkillVo"/>
+    <select id="selectSkillsById" parameterType="Long" resultMap="SkillsResult">
+        <include refid="selectSkillsVo"/>
         where id = #{id}
     </select>
 
-    <insert id="insertSkill" parameterType="Skill" useGeneratedKeys="true" keyProperty="id">
+    <insert id="insertSkills" parameterType="Skills" useGeneratedKeys="true" keyProperty="id">
         insert into yw_skill
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="name != null and name != ''">name,</if>
@@ -38,7 +39,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
          </trim>
     </insert>
 
-    <update id="updateSkill" parameterType="Skill">
+    <update id="updateSkills" parameterType="Skills">
         update yw_skill
         <trim prefix="SET" suffixOverrides=",">
             <if test="name != null and name != ''">name = #{name},</if>
@@ -47,11 +48,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id}
     </update>
 
-    <delete id="deleteSkillById" parameterType="Long">
+    <delete id="deleteSkillsById" parameterType="Long">
         delete from yw_skill where id = #{id}
     </delete>
 
-    <delete id="deleteSkillByIds" parameterType="String">
+    <delete id="deleteSkillsByIds" parameterType="String">
         delete from yw_skill where id in 
         <foreach item="id" collection="array" open="(" separator="," close=")">
             #{id}

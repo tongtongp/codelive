@@ -8,6 +8,8 @@
         <a href="#" @click.prevent="goNav('技能树')" :class="{ active: isActive('技能树') }">技能树</a>
         <a href="#" @click.prevent="goNav('任务中心')" :class="{ active: isActive('任务中心') }">任务中心</a>
         <a href="#" @click.prevent="goNav('社交广场')" :class="{ active: isActive('社交广场') }">社交广场</a>
+        <a href="#" @click.prevent="goNav('技能树管理')" :class="{ active: isActive('技能树管理') }">技能树管理</a>
+        <a href="#" @click.prevent="goNav('任务管理')" :class="{ active: isActive('任务管理') }">任务管理</a>
       </nav>
     </div>
 
@@ -199,7 +201,9 @@ function goNav(title) {
     '首页': '/index',
     '技能树': '/skill-tree',
     '任务中心': '/tasks',
-    '社交广场': '/social'
+    '社交广场': '/social',
+    '技能树管理': '/skill-tree-management',
+    '任务管理': '/task-management'
   }
 
   const path = routeMap[title]
@@ -222,7 +226,9 @@ function isActive(title) {
     '首页': '/index',
     '技能树': '/skill-tree',
     '任务中心': '/tasks',
-    '社交广场': '/social'
+    '社交广场': '/social',
+    '技能树管理': '/skill-tree-management',
+    '任务管理': '/task-management'
   }
 
   const targetPath = routeMap[title]
@@ -233,7 +239,9 @@ function isActive(title) {
     return route.path === '/index' || route.path === '/'
   }
 
-  return route.path === targetPath
+  // 使用 activeMenu 来判断激活状态
+  const currentActiveMenu = activeMenu.value
+  return currentActiveMenu === targetPath
 }
 
 function handleCommand(command) {

@@ -136,7 +136,8 @@
 </template>
 
 <script setup name="Skill">
-import { listSkill, getSkill, delSkill, addSkill, updateSkill } from "@/api/challenge/skill"
+import { ref, reactive, toRefs, getCurrentInstance } from 'vue'
+import { listSkills, getSkills, delSkills, addSkills, updateSkills } from "@/api/challenge/skills"
 
 const { proxy } = getCurrentInstance()
 const { stage } = proxy.useDict('stage')
@@ -178,7 +179,7 @@ const { queryParams, form, rules } = toRefs(data)
 /** 查询关联表列表 */
 function getList() {
   loading.value = true
-  listSkill(queryParams.value).then(response => {
+  listSkills(queryParams.value).then(response => {
     skillList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -233,7 +234,7 @@ function handleAdd() {
 function handleUpdate(row) {
   reset()
   const _id = row.id || ids.value
-  getSkill(_id).then(response => {
+  getSkills(_id).then(response => {
     form.value = response.data
     open.value = true
     title.value = "修改关联表"
@@ -245,13 +246,13 @@ function submitForm() {
   proxy.$refs["skillRef"].validate(valid => {
     if (valid) {
       if (form.value.id != null) {
-        updateSkill(form.value).then(response => {
+        updateSkills(form.value).then(response => {
           proxy.$modal.msgSuccess("修改成功")
           open.value = false
           getList()
         })
       } else {
-        addSkill(form.value).then(response => {
+        addSkills(form.value).then(response => {
           proxy.$modal.msgSuccess("新增成功")
           open.value = false
           getList()
@@ -265,7 +266,7 @@ function submitForm() {
 function handleDelete(row) {
   const _ids = row.id || ids.value
   proxy.$modal.confirm('是否确认删除关联表编号为"' + _ids + '"的数据项？').then(function() {
-    return delSkill(_ids)
+    return delSkills(_ids)
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")

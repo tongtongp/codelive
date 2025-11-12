@@ -6,12 +6,12 @@ import com.codelive.common.annotation.Excel;
 import com.codelive.common.core.domain.BaseEntity;
 
 /**
- * 技能管理对象 yw_skill
+ * 技能定义对象 yw_skill
  * 
- * @author codelive
- * @date 2025-10-23
+ * @author ruoyi
+ * @date 2025-11-11
  */
-public class Skill extends BaseEntity
+public class Skills extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 

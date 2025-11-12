@@ -78,6 +78,11 @@
       @pagination="getList"
     />
 
+    <!-- 返回按钮 -->
+    <div class="mt-4 text-center">
+      <el-button type="info" icon="ArrowLeft" @click="goBack">返回技能树管理</el-button>
+    </div>
+
     <!-- 添加或修改职业方向对话框 -->
     <el-dialog :title="title" v-model="open" width="500px" append-to-body>
       <el-form ref="directionRef" :model="form" :rules="rules" label-width="80px">
@@ -100,8 +105,10 @@
 
 <script setup name="Direction">
 import { listDirection, getDirection, delDirection, addDirection, updateDirection } from "@/api/challenge/direction"
+import { useRouter } from 'vue-router'
 
 const { proxy } = getCurrentInstance()
+const router = useRouter()
 
 const directionList = ref([])
 const open = ref(false)
@@ -229,6 +236,11 @@ function handleExport() {
   proxy.download('challenge/direction/export', {
     ...queryParams.value
   }, `direction_${new Date().getTime()}.xlsx`)
+}
+
+/** 返回技能树管理 */
+function goBack() {
+  router.push('/skill-tree-management')
 }
 
 getList()
